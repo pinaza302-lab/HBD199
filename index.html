@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Birthday Experience</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin:0; padding:0;
+      background: #f7f0ff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+    .setup-card, .step {
+      background: #fff;
+      padding: 20px 30px;
+      border-radius: 15px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      width: 90%;
+      max-width: 500px;
+      text-align: center;
+    }
+    h1 { margin-bottom: 20px; }
+    label { display: block; margin-top: 15px; font-weight: bold; }
+    input[type="file"], input[type="color"] {
+      margin-top: 5px;
+      width: 100%;
+    }
+    button {
+      margin-top: 20px;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #ff6f91;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.9; }
+
+    /* Confetti canvas */
+    #confettiCanvas {
+      position: fixed;
+      top:0; left:0;
+      width:100%; height:100%;
+      pointer-events:none;
+      z-index:1;
+    }
+
+    /* Happy Text */
+    #happyText {
+      position: absolute;
+      top:40%;
+      width:100%;
+      text-align:center;
+      font-size:60px;
+      font-weight:bold;
+      color:#ffde59;
+      text-shadow: 2px 2px 10px #ff0000, -2px -2px 10px #00ff00;
+      opacity:0;
+      z-index:2;
+      animation: pop 1s forwards;
+    }
+    @keyframes pop {
+      0% { transform: scale(0); opacity:0; }
+      50% { transform: scale(1.3); opacity:1; }
+      100% { transform: scale(1); opacity:1; }
+    }
+
+    /* Candles */
+    .candle {
+      position: absolute;
+      bottom: 0;
+      width: 10px;
+      height: 50px;
+      background: #f1c40f;
+      border-radius: 3px;
+    }
+    .candle::after {
+      content:'';
+      position:absolute;
+      top:-20px; left:-5px;
+      width:20px; height:20px;
+      background: radial-gradient(circle,#ff6600 0%,#ffff00 60%, rgba(255,255,0,0) 80%);
+      border-radius:50%;
+      animation: flame 0.6s infinite alternate;
+    }
+    @keyframes flame {
+      0% { transform: translateY(0) scale(1); opacity:1; }
+      50% { transform: translateY(-5px) scale(1.2); opacity:0.8; }
+      100% { transform: translateY(0) scale(1); opacity:1; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ===== صفحة الإعدادات ===== -->
+<div class="setup-card" id="setupPage">
+  <h1>Birthday Experience Setup</h1>
+
+  <!-- Images -->
+  <label for="cakeInput">Upload Birthday Cake Image</label>
+  <input type="file" id="cakeInput" accept="image/*">
+
+  <label for="candlesInput">Upload Candle Image</label>
+  <input type="file" id="candlesInput" accept="image/*">
+
+  <label for="giftInput">Upload Gift Image</label>
+  <input type="file" id="giftInput" accept="image/*">
+
+  <label for="giftInsideInput">Upload Gift Inside Image</label>
+  <input type="file" id="giftInsideInput" accept="image/*">
+
+  <!-- Sounds -->
+  <label for="explosionInput">Upload Explosion Sound</label>
+  <input type="file" id="explosionInput" accept="audio/*">
+
+  <label for="clapInput">Upload Clap Sound</label>
+  <input type="file" id="clapInput" accept="audio/*">
+
+  <label for="audioMessageInput">Upload Birthday Audio Message</label>
+  <input type="file" id="audioMessageInput" accept="audio/*">
+
+  <label for="messageInput">Upload Birthday Text Message</label>
+  <input type="file" id="messageInput" accept=".txt">
+
+  <!-- Colors -->
+  <label for="giftColorInput">Choose Gift Box Color</label>
+  <input type="color" id="giftColorInput" value="#ff6f91">
+
+  <label for="backgroundColorInput">Choose Background Color</label>
+  <input type="color" id="backgroundColorInput" value="#f7f0ff">
+
+  <button id="startBtn">Start the Birthday Experience</button>
+</div>
+
+<!-- ===== صفحة الهوية ===== -->
+<div class="step" id="identityStep" style="display:none;">
+  <h1>Are you Malik Aboubaker?</h1>
+  <button onclick="showNextBtn()">Yes</button>
+  <button onclick="showNextBtn()">Yes</button>
+  <div id="nextDiv" style="display:none; margin-top:20px;">
+    <button onclick="startExplosion()">Next ➡️</button>
+  </div>
+</div>
+
+<!-- ===== Confetti + Happy Birthday ===== -->
+<canvas id="confettiCanvas"></canvas>
+<div id="happyText">Happy Birthday 🎉</div>
+
+<!-- ===== صفحة الكيك ===== -->
+<div id="cakeStep" class="step" style="display:none; text-align:center;">
+  <h1>Make a wish!</h1>
+  <img id="cakeImg" src="" alt="Cake" style="width:300px; display:block; margin:20px auto; position:relative;">
+  <div id="candlesContainer" style="position: relative; width:150px; height:150px; margin: -150px auto 20px auto;">
+    <div class="candle" style="left:10%;"></div>
+    <div class="candle" style="left:40%;"></div>
+    <div class="candle" style="left:70%;"></div>
+  </div>
+  <button id="madeWishBtn" style="margin-top:15px;">I made a wish 🎂</button>
+  <h2 id="blowText" style="margin-top:20px; font-size:30px; color:#ff6f91; display:none;">Blow the candles!</h2>
+</div>
+
+<!-- ===== صفحة الهدية ===== -->
+<div id="giftStep" class="step" style="display:none; text-align:center;">
+  <h1>Click the gift to open it 🎁</h1>
+  <div id="giftBox" style="position:relative; width:200px; height:200px; margin:20px auto; cursor:pointer;">
+    <div id="box" style="width:100%; height:100%; background:#ff6f91; border-radius:15px; position:relative;">
+      <div id="ribbonH" style="position:absolute; top:50%; left:0; width:100%; height:20px; background:#fff; transform:translateY(-50%); transition: all 1s;"></div>
+      <div id="ribbonV" style="position:absolute; left:50%; top:0; width:20px; height:100%; background:#fff; transform:translateX(-50%); transition: all 1s;"></div>
+    </div>
+    <img id="giftContent" src="" alt="Gift Content" style="width:150px; display:none; position:absolute; top:25px; left:50%; transform:translateX(-50%);">
+  </div>
+</div>
+
+<!-- ===== صفحة الرسالة ===== -->
+<div id="messageStep" class="step" style="display:none; text-align:center;">
+  <h1>Birthday Message 🎉</h1>
+  <p id="birthdayMessage" style="font-size:24px; color:#ff6f91;"></p>
+  <button id="nextToAudio" style="margin-top:20px;">Next ➡️</button>
+</div>
+
+<!-- ===== صفحة الصوت ===== -->
+<div id="audioStep" class="step" style="display:none; text-align:center;">
+  <h1>Listen to the Birthday Audio 🎵</h1>
+  <audio id="audioPlayer" controls></audio>
+  <div id="reactionButtons" style="display:none; margin-top:20px;">
+    <button id="likeBtn">I liked it ❤️</button>
+    <button id="dislikeBtn">I didn’t like it 💔</button>
+  </div>
+  <p id="reactionText" style="font-size:24px; color:#ff6f91; margin-top:20px;"></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+<script>
+  const setupData = {};
+
+  function readFile(input, key) {
+    return new Promise((resolve) => {
+      const file = input.files[0];
+      if(!file) return resolve(null);
+      const reader = new FileReader();
+      reader.onload = e => {
+        setupData[key] = e.target.result; // store base64
+        resolve();
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  document.getElementById('startBtn').addEventListener('click', async ()=>{
+    // قراءة جميع الملفات
+    await readFile(document.getElementById('cakeInput'), 'cake');
+    await readFile(document.getElementById('candlesInput'), 'candles');
+    await readFile(document.getElementById('giftInput'), 'gift');
+    await readFile(document.getElementById('giftInsideInput'), 'giftInside');
+    await readFile(document.getElementById('explosionInput'), 'explosion');
+    await readFile(document.getElementById('clapInput'), 'clap');
+    await readFile(document.getElementById('audioMessageInput'), 'audioMessage');
+
+    const messageFile = document.getElementById('messageInput').files[0];
+    if(messageFile){
+      const reader = new FileReader();
+      reader.onload = e => { setupData.message = e.target.result; startExperience(); };
+      reader.readAsText(messageFile);
+    } else startExperience();
+  });
+
+  function startExperience(){
+    // ألوان
+    document.body.style.background = setupData.backgroundColor;
+    document.getElementById('setupPage').style.display='none';
+    document.getElementById('identityStep').style.display='block';
+
+    // إعداد الصور والأصوات الديناميكية
+    document.getElementById('cakeImg').src = setupData.cake;
+    document.getElementById('giftContent').src = setupData.giftInside;
+
+    const audioPlayer = document.getElementById('audioPlayer');
+    audioPlayer.src = setupData.audioMessage;
+
+    document.getElementById('birthdayMessage').textContent = setupData.message || "Happy Birthday! 🎉";
+  }
+
+  function showNextBtn(){ document.getElementById('nextDiv').style.display='block'; }
+
+  function startExplosion(){
+    document.getElementById('identityStep').style.display='none';
+    document.body.style.background='black';
+    const explosion = new Audio(setupData.explosion); explosion.play();
+
+    setTimeout(()=>{
+      document.body.style.background = setupData.backgroundColor;
+      const happyText = document.getElementById('happyText');
+      happyText.style.opacity=1;
+
+      const duration = 3*1000;
+      const animationEnd = Date.now()+duration;
+      const defaults = { startVelocity:30, spread:360, ticks:60, zIndex:1000 };
+      const interval = setInterval(()=>{
+        const timeLeft = animationEnd-Date.now();
+        if(timeLeft<=0) return clearInterval(interval);
+        confetti(Object.assign({},defaults,{particleCount:5}));
+      },250);
+
+      setTimeout(()=>{
+        const nextButton = document.createElement('button');
+        nextButton.textContent='Next ➡️';
+        nextButton.onclick = ()=>{ showCakeStep(); };
+        document.body.appendChild(nextButton);
+      },duration);
+    },1000);
+  }
+
+  function showCakeStep(){
+    document.querySelectorAll('.step').forEach(s=>s.style.display='none');
+    document.getElementById('cakeStep').style.display='block';
+  }
+
+  // الكيك والشموع
+  const madeWishBtn = document.getElementById('madeWishBtn');
+  const blowText = document.getElementById('blowText');
+  const candles = document.querySelectorAll('.candle');
+  madeWishBtn.addEventListener('click',()=>{
+    blowText.style.display='block';
+    let count=3;
+    blowText.textContent=`Blow the candles in ${count}...`;
+    const countdownInterval = setInterval(()=>{
+      count--;
+      if(count>0) blowText.textContent=`Blow the candles in ${count}...`;
+      else { clearInterval(countdownInterval); blowCandles(); }
+    },1000);
+  });
+  function blowCandles(){
+    candles.forEach(c=>c.style.opacity=0.3);
+    const clap = new Audio(setupData.clap); clap.play();
+    blowText.textContent="🎉 Congratulations! 🎉";
+    setTimeout(()=>{
+      const nextButton=document.createElement('button');
+      nextButton.textContent='Next ➡️';
+      nextButton.onclick=()=>{ showGiftStep(); };
+      document.body.appendChild(nextButton);
+    },1000);
+  }
+
+  function showGiftStep(){
+    document.querySelectorAll('.step').forEach(s=>s.style.display='none');
+    document.getElementById('giftStep').style.display='block';
+  }
+
+  // فتح الهدية
+  const giftBox = document.getElementById('giftBox');
+  const ribbonH = document.getElementById('ribbonH');
+  const ribbonV = document.getElementById('ribbonV');
+  const giftContent = document.getElementById('giftContent');
+  giftBox.addEventListener('click',()=>{
+    ribbonH.style.width='0'; ribbonV.style.height='0';
+    setTimeout(()=>{ giftContent.style.display='block'; giftContent.style.transform='translateX(-50%) translateY(-20px)'; },1000);
+    setTimeout(()=>{ showMessageStep(); },2000);
+  });
+
+  function showMessageStep(){
+    document.querySelectorAll('.step').forEach(s=>s.style.display='none');
+    document.getElementById('messageStep').style.display='block';
+  }
+
+  const nextToAudio = document.getElementById('nextToAudio');
+  nextToAudio.addEventListener('click',()=>{
+    document.getElementById('messageStep').style.display='none';
+    document.getElementById('audioStep').style.display='block';
+  });
+
+  // التفاعل مع الصوت
+  const audioPlayer = document.getElementById('audioPlayer');
+  const reactionButtons = document.getElementById('reactionButtons');
+  const reactionText = document.getElementById('reactionText');
+  const likeBtn = document.getElementById('likeBtn');
+  const dislikeBtn = document.getElementById('dislikeBtn');
+  audioPlayer.addEventListener('ended',()=>{ reactionButtons.style.display='block'; });
+  likeBtn.addEventListener('click',()=>{ reactionText.textContent="You deserve everything beautiful! 🎉"; });
+  dislikeBtn.addEventListener('click',()=>{ reactionText.textContent="Let's break up 💔"; });
+</script>
+
+</body>
+</html>
